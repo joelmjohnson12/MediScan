@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediScan: Accessible Medication Guide</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="css/styles.css?v=3" rel="stylesheet" />
+</head>
+<body>
+  <div class="app-layout">
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top px-3 shadow-sm" style="background-color: #13382d;">
+      <div class="container-fluid px-0 gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-light btn-sm d-lg-none" id="sidebarToggleBtn" type="button" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
+          <a class="navbar-brand d-flex align-items-center gap-2 fw-bold mb-0" href="#scan">
+            <span class="brand-badge" style="width: 32px; height: 32px; font-size: 0.95rem;">
+              <i class="bi bi-upc-scan" aria-hidden="true"></i>
+            </span>
+            <span>MediScan</span>
+          </a>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Text size">
+            <button type="button" class="btn btn-outline-light text-size-btn active" data-size="normal" title="Normal text">A</button>
+            <button type="button" class="btn btn-outline-light text-size-btn" data-size="lg" title="Large text">A+</button>
+            <button type="button" class="btn btn-outline-light text-size-btn" data-size="xl" title="Extra large text">A++</button>
+          </div>
+          <button type="button" class="btn btn-outline-light btn-sm" id="contrastToggleBtn" title="Toggle High Contrast">
+            <i class="bi bi-circle-half me-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Contrast</span>
+          </button>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Language">
+            <button type="button" class="btn btn-outline-light lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="btn btn-outline-light lang-btn" data-lang="de">DE</button>
+          </div>
+          <div class="text-end text-white d-none d-md-block ms-2">
+            <div class="small fw-semibold lh-1" id="navUserName">Loading...</div>
+            <small class="text-on-dark-muted" id="navUserRole">Patient</small>
+          </div>
+          <button class="btn btn-outline-light btn-sm" id="logoutBtn" type="button">
+            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Logout
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="app-body">
+      <aside class="app-sidebar p-3 d-flex flex-column" id="appSidebar" aria-label="Primary Sidebar">
+        <div class="text-uppercase small text-on-dark-muted fw-semibold px-2 mb-2">Patient Tools</div>
+        <nav class="nav flex-column mb-4">
+          <a class="nav-link active" href="#scan" data-view="scan">
+            <i class="bi bi-upc-scan" aria-hidden="true"></i><span>Scan or Look Up Medicine</span>
+          </a>
+          <a class="nav-link" href="#saved" data-view="saved">
+            <i class="bi bi-journal-bookmark-fill" aria-hidden="true"></i><span>My Medication List</span>
+            <span class="badge text-bg-light text-dark ms-auto" id="savedCountPill">0</span>
+          </a>
+        </nav>
+
+        <div class="text-uppercase small text-on-dark-muted fw-semibold px-2 mb-2">Evaluation</div>
+        <nav class="nav flex-column mb-4">
+          <a class="nav-link" href="#sus" data-view="sus">
+            <i class="bi bi-clipboard2-check-fill" aria-hidden="true"></i><span>SUS Usability Survey</span>
+          </a>
+        </nav>
+
+        <div id="adminNavSection" class="d-none mb-auto">
+          <div class="text-uppercase small text-on-dark-muted fw-semibold px-2 mb-2">Catalog Admin</div>
+          <nav class="nav flex-column">
+            <a class="nav-link" href="#admin" data-view="admin">
+              <i class="bi bi-database-fill-gear" aria-hidden="true"></i><span>Leaflet Catalog</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="border-top border-secondary pt-3 mt-auto small text-on-dark-muted">
+          <div class="fw-semibold text-white">Safety Reminder</div>
+          <div>Explains approved leaflets only. Does not diagnose, prescribe, or advise doses.</div>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <!-- VIEW: SCAN & LOOKUP -->
+        <section id="view-scan" class="app-view">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+              <h1 class="h3 fw-bold mb-1">Look Up Your Medicine</h1>
+              <p class="text-muted mb-0">Scan the barcode or 2D QR code on your package, upload a photo, or enter the PZN / name</p>
+            </div>
+            <span class="badge text-bg-light border" id="dbBadge">DB: ...</span>
+          </div>
+
+          <div class="row g-4 mb-4">
+            <!-- Camera / Image Scanner -->
+            <div class="col-lg-5">
+              <div class="card med-card h-100 shadow-sm">
+                <div class="card-body">
+                  <h2 class="h6 fw-bold mb-2"><i class="bi bi-camera me-1 text-primary-ms" aria-hidden="true"></i>Step 1A: Scan Barcode or QR Code</h2>
+                  <p class="small text-muted mb-3">Point your camera at the 1D barcode (GTIN/EAN) or 2D code on the medicine pack, or scan from an image.</p>
+
+                  <div id="qrReaderBox" class="mb-2 p-2 text-center text-muted small position-relative">
+                    <div id="scannerPlaceholder" class="py-4">Camera preview will appear here when started.</div>
+                    <video id="scannerVideo" class="w-100 rounded d-none" playsinline muted autoplay></video>
+                    <div id="scannerGuideOverlay" class="scanner-guide-overlay d-none" aria-hidden="true">
+                      <div class="scanner-reticle">
+                        <span class="scanner-line"></span>
+                      </div>
+                    </div>
+                    <canvas id="scannerCanvas" class="d-none"></canvas>
+                  </div>
+                  <div id="scannerStatus" class="small fw-semibold text-primary-ms mb-2">Ready to scan.</div>
+                  <ul class="small text-muted ps-3 mb-2">
+                    <li>Hold the barcode or QR code inside the center box, 15 to 20 cm from the camera.</li>
+                    <li>Keep 1D barcodes horizontal and tilt shiny foil slightly to avoid glare.</li>
+                  </ul>
+
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" id="startCameraBtn">
+                      <i class="bi bi-camera-video me-1" aria-hidden="true"></i>Start Camera Scan
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="stopCameraBtn">
+                      <i class="bi bi-stop-circle me-1" aria-hidden="true"></i>Stop Camera
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="flipCameraBtn" title="Flip mirrored webcam preview">
+                      <i class="bi bi-symmetry-vertical me-1" aria-hidden="true"></i>Flip Mirror
+                    </button>
+                    <label class="btn btn-outline-primary btn-sm mb-0" for="qrImageInput">
+                      <i class="bi bi-image me-1" aria-hidden="true"></i>Scan Photo
+                    </label>
+                    <input type="file" id="qrImageInput" accept="image/*" class="d-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Manual PZN / GTIN / Name Search -->
+            <div class="col-lg-7">
+              <div class="card med-card h-100 shadow-sm">
+                <div class="card-body">
+                  <h2 class="h6 fw-bold mb-2"><i class="bi bi-search me-1 text-primary-ms" aria-hidden="true"></i>Step 1B: Type PZN, GTIN, or Medicine Name</h2>
+                  <form id="lookupForm" class="mb-3">
+                    <label class="visually-hidden" for="lookupInput">PZN, GTIN, or medicine name</label>
+                    <div class="input-group input-group-lg">
+                      <input type="text" class="form-control" id="lookupInput" placeholder="e.g., 04829103 or Ramipril" required />
+                      <button class="btn btn-primary fw-semibold" type="submit">
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>Look Up
+                      </button>
+                    </div>
+                  </form>
+
+                  <div class="small fw-semibold text-muted mb-2">Try a sample package code (no camera needed):</div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary sample-code-btn" data-code="00266040">
+                      <i class="bi bi-upc me-1" aria-hidden="true"></i>Ibu-ratiopharm 400 mg (00266040)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary sample-code-btn" data-code="01126111">
+                      <i class="bi bi-upc me-1" aria-hidden="true"></i>Paracetamol 500 mg (01126111)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary sample-code-btn" data-code="05520856">
+                      <i class="bi bi-upc me-1" aria-hidden="true"></i>Pantoprazol 20 mg (05520856)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary sample-code-btn" data-code="10203603">
+                      <i class="bi bi-upc me-1" aria-hidden="true"></i>Aspirin 500 mg (10203603)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary sample-code-btn" data-code="04829103">
+                      <i class="bi bi-upc me-1" aria-hidden="true"></i>Ramipril 5 mg (04829103)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary sample-code-btn" data-code="04150019283749">
+                      <i class="bi bi-qr-code me-1" aria-hidden="true"></i>Metformin 850 mg (GTIN)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger sample-code-btn" data-code="99999999">
+                      <i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>Test Safety Gate Stop (99999999)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Confirmation Matches -->
+          <div id="confirmationArea" class="d-none mb-4">
+            <div class="card border-primary shadow-sm">
+              <div class="card-header bg-white py-3">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-check2-square me-1 text-primary-ms" aria-hidden="true"></i>Step 2: Confirm This Is Your Medicine</h2>
+              </div>
+              <div class="card-body" id="confirmationMatches"></div>
+            </div>
+          </div>
+
+          <!-- Safety Gate Alert OR Plain-Language Summary -->
+          <div id="summaryArea" class="d-none"></div>
+        </section>
+
+        <!-- VIEW: MY SAVED MEDICATION LIST -->
+        <section id="view-saved" class="app-view d-none">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+              <h1 class="h3 fw-bold mb-1">My Medication List</h1>
+              <p class="text-muted mb-0">Your personal record of verified medicines for doctor and pharmacy visits</p>
+            </div>
+            <div class="d-flex gap-2 no-print">
+              <button class="btn btn-outline-secondary btn-sm" id="printSavedBtn" type="button">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>Print Visit List
+              </button>
+              <button class="btn btn-primary btn-sm" id="addMoreMedBtn" type="button">
+                <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Scan Another Medicine
+              </button>
+            </div>
+          </div>
+
+          <div id="savedListContainer" class="row g-3"></div>
+        </section>
+
+        <!-- VIEW: SUS USABILITY SURVEY -->
+        <section id="view-sus" class="app-view d-none">
+          <div class="mb-4">
+            <h1 class="h3 fw-bold mb-1">System Usability Scale (SUS) Survey</h1>
+            <p class="text-muted mb-0">Help evaluate MediScan usability compared against the benchmark of <strong>68</strong></p>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-lg-7">
+              <div class="card med-card shadow-sm">
+                <div class="card-header bg-white py-3">
+                  <h2 class="h6 fw-bold mb-0">Submit Usability Rating</h2>
+                </div>
+                <div class="card-body">
+                  <form id="susForm">
+                    <div class="row g-2 mb-3">
+                      <div class="col-sm-6">
+                        <label class="form-label small fw-semibold" for="susName">Your Name</label>
+                        <input type="text" class="form-control form-control-sm" id="susName" placeholder="e.g., Participant 1" required />
+                      </div>
+                      <div class="col-sm-6">
+                        <label class="form-label small fw-semibold" for="susRole">Role</label>
+                        <select class="form-select form-select-sm" id="susRole">
+                          <option value="Patient">Patient</option>
+                          <option value="Caregiver">Caregiver</option>
+                          <option value="Pharmacist / Clinician">Pharmacist / Clinician</option>
+                          <option value="Health Informatics Student">Health Informatics Student</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="alert alert-light border small py-2 mb-3">
+                      Scale: <strong>1</strong> = Strongly Disagree | <strong>3</strong> = Neutral | <strong>5</strong> = Strongly Agree
+                    </div>
+
+                    <div id="susQuestionsContainer"></div>
+
+                    <div class="mt-3 mb-3">
+                      <label class="form-label small fw-semibold" for="susComments">Comments (optional)</label>
+                      <textarea class="form-control form-control-sm" id="susComments" rows="2"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                      <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Calculate &amp; Save SUS Score
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="card med-card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                  <h2 class="h6 fw-bold mb-0">Aggregate SUS Result</h2>
+                </div>
+                <div class="card-body text-center">
+                  <div class="display-4 fw-bold text-primary-ms" id="susAvgScore">--</div>
+                  <div class="small text-muted mb-3" id="susSummaryLabel">No responses submitted yet</div>
+                  <div class="progress mb-2" style="height: 14px;">
+                    <div class="progress-bar" id="susProgressBar" role="progressbar" style="width: 0%;"></div>
+                  </div>
+                  <div class="d-flex justify-content-between small text-muted">
+                    <span>0 (Poor)</span>
+                    <span class="fw-bold text-dark">Benchmark: 68</span>
+                    <span>100 (Best)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card med-card shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                  <h2 class="h6 fw-bold mb-0">Recorded Submissions</h2>
+                  <span class="badge text-bg-secondary" id="susCountBadge">0</span>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                      <tr><th>Evaluator</th><th>Role</th><th>Score</th><th>Date</th></tr>
+                    </thead>
+                    <tbody id="susHistoryTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: ADMIN CATALOG -->
+        <section id="view-admin" class="app-view d-none">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+              <h1 class="h3 fw-bold mb-1">Approved Leaflet Catalog (Admin)</h1>
+              <p class="text-muted mb-0">Manage structured medication leaflets, sources, and verification status</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="adminAddMedBtn" type="button">
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Medication
+            </button>
+          </div>
+          <div class="card med-card shadow-sm">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th>PZN</th><th>GTIN</th><th>Medicine</th><th>Source</th><th>Status</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody id="adminCatalogTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT SAVED NOTE -->
+  <div class="modal fade" id="savedNoteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <form class="modal-content" id="savedNoteForm">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Edit Personal Reminder</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="snSavedId" />
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="snSchedule">Schedule Label (e.g., Morning 08:00)</label>
+            <input type="text" class="form-control" id="snSchedule" placeholder="Morning with breakfast" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="snNote">Personal Note</label>
+            <textarea class="form-control" id="snNote" rows="3" placeholder="e.g., Prescribed by Dr. Mueller"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-semibold">Save Note</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN ADD MEDICATION -->
+  <div class="modal fade" id="adminMedModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <form class="modal-content" id="adminMedForm">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Add Medication to Catalog</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body row g-3">
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="amPzn">PZN *</label><input type="text" class="form-control" id="amPzn" required /></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="amGtin">GTIN / Barcode *</label><input type="text" class="form-control" id="amGtin" required /></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="amStrength">Strength *</label><input type="text" class="form-control" id="amStrength" placeholder="400 mg" required /></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold" for="amName">Product Name *</label><input type="text" class="form-control" id="amName" required /></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold" for="amIngredient">Active Ingredient *</label><input type="text" class="form-control" id="amIngredient" required /></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="amForm">Dosage Form *</label><input type="text" class="form-control" id="amForm" value="Tablets" required /></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="amSource">Source *</label><input type="text" class="form-control" id="amSource" value="PharmNet.Bund" required /></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="amDate">Source Date *</label><input type="date" class="form-control" id="amDate" value="2026-10-01" required /></div>
+          <div class="col-12"><label class="form-label small fw-semibold" for="amPurpose">Plain Purpose (EN) *</label><input type="text" class="form-control" id="amPurpose" required /></div>
+          <div class="col-12"><label class="form-label small fw-semibold" for="amHow">How to Take (EN) *</label><input type="text" class="form-control" id="amHow" required /></div>
+          <div class="col-12"><label class="form-label small fw-semibold" for="amWarn">Important Warnings (EN) *</label><textarea class="form-control" id="amWarn" rows="2" required></textarea></div>
+          <div class="col-12"><label class="form-label small fw-semibold" for="amSide">Possible Side Effects (EN) *</label><textarea class="form-control" id="amSide" rows="2" required></textarea></div>
+          <div class="col-12"><label class="form-label small fw-semibold" for="amDoctor">When to See a Doctor (EN) *</label><input type="text" class="form-control" id="amDoctor" required /></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-semibold">Save to Catalog</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="appToast" class="toast align-items-center text-bg-dark border-0" role="alert">
+      <div class="d-flex">
+        <div class="toast-body" id="appToastBody">Saved</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="js/config.js?v=3" defer></script>
+  <script src="js/api.js?v=3" defer></script>
+  <script src="js/app.js?v=3" defer></script>
+</body>
+</html>

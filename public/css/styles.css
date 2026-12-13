@@ -1,0 +1,243 @@
+:root {
+  --ms-primary: #1b4d3e;
+  --ms-primary-dark: #13382d;
+  --ms-accent: #0f766e;
+  --ms-danger: #b42318;
+  --ms-bg: #f7f6f2;
+  --ms-surface: #ffffff;
+  --ms-border: #d8d5cc;
+  --ms-dark-muted: #d7e5df;
+}
+
+html.text-size-lg {
+  font-size: 19px;
+}
+
+html.text-size-xl {
+  font-size: 22px;
+}
+
+body {
+  background-color: var(--ms-bg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #1c2522;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--ms-primary);
+  outline-offset: 2px;
+}
+
+.login-shell {
+  min-height: 100vh;
+  background-color: var(--ms-primary-dark);
+}
+
+.login-card {
+  border: 1px solid var(--ms-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+.text-on-dark-muted {
+  color: var(--ms-dark-muted);
+}
+
+.brand-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 0.5rem;
+  background-color: var(--ms-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+}
+
+.app-sidebar {
+  width: 256px;
+  background-color: var(--ms-primary-dark);
+  color: var(--ms-dark-muted);
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.app-sidebar .nav-link {
+  color: var(--ms-dark-muted);
+  border-radius: 0.45rem;
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.app-sidebar .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.app-sidebar .nav-link.active {
+  background-color: var(--ms-primary);
+  color: #fff;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.5rem;
+}
+
+.med-card {
+  background-color: var(--ms-surface);
+  border: 1px solid var(--ms-border);
+  border-radius: 0.65rem;
+}
+
+.summary-section-card {
+  background-color: var(--ms-surface);
+  border: 1px solid var(--ms-border);
+  border-left: 5px solid var(--ms-primary);
+  border-radius: 0.6rem;
+}
+
+.summary-section-card.warning-card {
+  border-left-color: var(--ms-danger);
+}
+
+.btn-primary {
+  background-color: var(--ms-primary);
+  border-color: var(--ms-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--ms-primary-dark);
+  border-color: var(--ms-primary-dark);
+}
+
+.text-primary-ms {
+  color: var(--ms-primary);
+}
+
+#qrReaderBox {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 2px dashed var(--ms-border);
+  background-color: #faf9f6;
+}
+
+.scanner-guide-overlay {
+  position: absolute;
+  inset: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.scanner-reticle {
+  width: 72%;
+  height: 58%;
+  border: 3px solid #22c55e;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.scanner-line {
+  width: 100%;
+  height: 2px;
+  background-color: rgba(34, 197, 94, 0.85);
+}
+
+.sus-question-row {
+  border-bottom: 1px solid var(--ms-border);
+  padding: 0.85rem 0;
+}
+
+.sus-question-row:last-child {
+  border-bottom: 0;
+}
+
+/* High Contrast Mode for reduced vision */
+body.high-contrast {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+body.high-contrast .card,
+body.high-contrast .med-card,
+body.high-contrast .summary-section-card,
+body.high-contrast .modal-content,
+body.high-contrast .table,
+body.high-contrast .card-header {
+  background-color: #0d0d0d !important;
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+body.high-contrast .text-muted {
+  color: #ffea00 !important;
+}
+
+body.high-contrast .btn-primary {
+  background-color: #ffea00 !important;
+  border-color: #ffea00 !important;
+  color: #000000 !important;
+}
+
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    z-index: 1040;
+    transform: translateX(-100%);
+  }
+  .app-sidebar.show {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .navbar,
+  .app-sidebar,
+  .no-print,
+  .btn {
+    display: none !important;
+  }
+  .app-main {
+    padding: 0;
+  }
+}

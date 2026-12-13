@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediScan: Patient Sign In</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="css/styles.css" rel="stylesheet" />
+</head>
+<body class="login-shell d-flex align-items-center py-4">
+  <main class="container">
+    <div class="row justify-content-center align-items-center g-4">
+      <div class="col-lg-5 text-white d-none d-lg-block pe-lg-4">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="brand-badge"><i class="bi bi-upc-scan" aria-hidden="true"></i></div>
+          <div>
+            <h1 class="h3 fw-bold mb-0">MediScan</h1>
+            <small class="text-on-dark-muted">Making Medication Information Simple and Accessible</small>
+          </div>
+        </div>
+        <p class="lead text-on-dark-muted">
+          Scan a medication barcode or QR code, confirm the exact product, and read approved leaflet
+          information in plain language with large text, high contrast, and read-aloud audio.
+        </p>
+        <ul class="list-unstyled small text-on-dark-muted mt-4">
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-warning me-2" aria-hidden="true"></i>Camera barcode and QR scan, image scan, or PZN/GTIN lookup</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-warning me-2" aria-hidden="true"></i>Official PharmNet.Bund and EMA structured leaflets (EN / DE)</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-warning me-2" aria-hidden="true"></i>Safety gate checks with side-by-side original warning text</li>
+          <li><i class="bi bi-check-circle-fill text-warning me-2" aria-hidden="true"></i>Personal saved medication list for doctor and pharmacy visits</li>
+        </ul>
+      </div>
+
+      <div class="col-12 col-md-8 col-lg-5">
+        <div class="card login-card bg-white p-4 p-md-5">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="brand-badge d-lg-none"><i class="bi bi-upc-scan" aria-hidden="true"></i></div>
+              <div>
+                <h2 class="h4 fw-bold mb-0" id="authTitle">Patient Sign In</h2>
+                <small class="text-muted">Access your MediScan medication guide</small>
+              </div>
+            </div>
+            <span class="badge text-bg-light border">B1 Plain Text</span>
+          </div>
+
+          <ul class="nav nav-pills nav-fill mb-3 bg-light p-1 rounded" role="tablist">
+            <li class="nav-item">
+              <button class="nav-link active py-1" id="tabSignIn" type="button">Sign In</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link py-1" id="tabRegister" type="button">Create Account</button>
+            </li>
+          </ul>
+
+          <div id="authAlert" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+          <form id="loginForm">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="loginEmail">Email address</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                <input type="email" class="form-control" id="loginEmail" placeholder="patient.weber@mediscan.de" required />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="loginPassword">Password</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                <input type="password" class="form-control" id="loginPassword" placeholder="Enter password" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" id="loginSubmitBtn">
+              <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i> Sign In to MediScan
+            </button>
+
+            <div class="mt-3 p-3 bg-light rounded border">
+              <div class="small fw-semibold text-muted mb-2">Quick Demo Accounts (click to fill):</div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary demo-fill" data-email="patient.weber@mediscan.de">
+                  <i class="bi bi-person-heart me-1" aria-hidden="true"></i>Heinrich Weber (Patient)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary demo-fill" data-email="admin@mediscan.de">
+                  <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Catalog Admin
+                </button>
+              </div>
+              <div class="form-text mt-2 mb-0">Demo password: <code>MediScan2026!</code></div>
+            </div>
+          </form>
+
+          <form id="registerForm" class="d-none">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold" for="regName">Your Name</label>
+              <input type="text" class="form-control" id="regName" placeholder="Maria Hofmann" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold" for="regEmail">Email address</label>
+              <input type="email" class="form-control" id="regEmail" placeholder="maria@example.de" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold" for="regLang">Preferred Language</label>
+              <select class="form-select" id="regLang">
+                <option value="en">English (EN)</option>
+                <option value="de">Deutsch (DE)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="regPassword">Password (min 6 chars)</label>
+              <input type="password" class="form-control" id="regPassword" minlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" id="regSubmitBtn">
+              <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Create Patient Account
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/login.js" defer></script>
+</body>
+</html>
