@@ -1,158 +1,107 @@
-# Project Report: CareFlow EHR — Web-Based Electronic Health Record System
+# Project Report: MediScan: Web-Based Patient Medication Lookup & Accessible Leaflet System
 
-**Course:** HI-B-3: Application of Health Informatics (WS 26/27) — Portfolio 2  
-**Institution:** Deggendorf Institute of Technology (THD) — European Campus Rottal-Inn  
-**Instructors:** Prof. Dr. Mouzhi Ge  
-**Authors:** Venkidesh Shankar, Joel M Johnson *(update if needed)*  
+**Course:** HI-B-3: Application of Health Informatics (WS 26/27) - Portfolio 2  
+**Institution:** Deggendorf Institute of Technology (THD) - European Campus Rottal-Inn  
+**Instructor:** Prof. Dr. Mouzhi Ge  
+**Group:** Group K  
+**Authors:** Venkidesh Shankar, Joel M Johnson  
 **Submission Date:** December 2026  
-**Repository URL:** `[Insert your GitHub repository link]`  
-**Live Deployment URL:** `[Insert your Render / Netlify / Vercel link]`
+**GitHub Repository:** https://github.com/joelmjohnson12/MediScan.git
 
 ---
 
 ## 1. Introduction & Objectives
 
-Modern healthcare delivery depends on structured, interoperable, and usable Electronic Health Record (EHR) systems. Traditional paper charts or fragmented files lead to incomplete patient histories, medication errors, and poor communication across providers.
+Patients managing multiple chronic medications (polypharmacy), older adults with reduced vision, and non-native speakers often struggle to read printed medication package leaflets. Leaflets use small print, dense medical terminology, and long warning lists, and patients rarely have a persistent digital record of what they take and why.
 
-The objective of this Portfolio 2 project is to design, implement, evaluate, and deploy a full-stack web-based EHR application (**CareFlow EHR**) tailored for outpatient and clinical workflows. Specifically, the project aims to:
-1. Provide a clean, role-authenticated web interface using **HTML5, CSS3, Bootstrap 5.3, and JavaScript**.
-2. Implement a RESTful backend architecture using **JavaScript (Node.js + Express.js)** connected to a relational database (**PostgreSQL / MySQL**, with a zero-config JSON adapter for portable local demonstration).
-3. Support full **CRUD (Create, Read, Update, Delete)** operations across core EHR domains: Patient Demographics, Vital Signs & Observations, Conditions/Diagnoses, Medications, Allergies, and SOAP Encounters.
-4. Demonstrate Health Informatics interoperability using **HL7 FHIR R4** (`Bundle`, `Patient`, `Observation`, `Condition`, `MedicationRequest`, `AllergyIntolerance`, `Encounter`) and **HL7 v2.5.1** message previews.
-5. Evaluate system usability using the **System Usability Scale (SUS)** against the established usability benchmark of **68**.
+The objective of this Portfolio 2 project is to design, implement, and deploy **MediScan**, a full-stack web application that turns a medication package barcode or 2D QR code into an accessible, plain-language explanation backed by approved **PharmNet.Bund / EMA** leaflet data. Specifically, the application:
+1. Provides a responsive, accessible patient interface using **HTML5, CSS3, Bootstrap 5.3, and JavaScript** with adjustable text size (`A`, `A+`, `A++`), high-contrast mode, bilingual **English / German** toggle, and **Read Aloud** audio (Web Speech API).
+2. Implements a RESTful backend using **Node.js and Express.js** with **PostgreSQL / MySQL** schemas (and a zero-config JSON persistence adapter for local testing).
+3. Supports **camera and image-based barcode/QR scanning** (`BarcodeDetector` + `html5-qrcode`), including German **Code-39 PZN** (`-16568205`), **PPN/EAN-13** (`4150...`), **GTIN-14** (`04150...`), and **GS1 DataMatrix** (`01...`) parsing.
+4. Enforces a backend **Safety Gate** that blocks unverified or incomplete records and refers the patient to a pharmacist or doctor.
+5. Provides full **CRUD (Create, Read, Update, Delete)** for the patient's personal **Saved Medication List** and the admin **Leaflet Catalog**, plus an integrated **System Usability Scale (SUS)** evaluation tool.
 
 ---
 
 ## 2. System Architecture
 
-CareFlow EHR follows a clean **three-tier client-server architecture**:
+MediScan uses a three-tier client-server architecture:
 
+```text
++-------------------------------------------------------------------+
+| Presentation Layer (Frontend - public/)                           |
+| HTML5 + CSS3 + Bootstrap 5.3 + Vanilla JavaScript                 |
+| - login.html: Patient & Admin Authentication GUI                  |
+| - index.html: Camera/Photo Barcode & QR Scanner, Confirmation,    |
+|   Plain-Language Summary, Read Aloud, My Medication List, SUS     |
++---------------------------------+---------------------------------+
+                                  | HTTPS / REST JSON (Bearer JWT)
++---------------------------------v---------------------------------+
+| Application Layer (Backend - src/)                                |
+| Node.js + Express.js REST API                                     |
+| - /api/auth/*        Login, Register, JWT verification            |
+| - /api/medications/* Barcode/PZN/GTIN lookup, Summary + Safety    |
+|                      Gate, Leaflet-only Q&A, Admin Catalog CRUD   |
+| - /api/saved/*       Patient Saved Medication List CRUD           |
+| - /api/sus/*         SUS score calculation & storage              |
++---------------------------------+---------------------------------+
+                                  | SQL / Repository Adapter
++---------------------------------v---------------------------------+
+| Persistence Layer (Database - db/ & src/db/)                      |
+| - PostgreSQL (Production / Render Managed DB)                     |
+| - MySQL 8+ (Alternative relational schema)                        |
+| - Local JSON store (Zero-config offline development mode)         |
++-------------------------------------------------------------------+
 ```
-+-------------------------------------------------------------+
-| Presentation Layer (Frontend)                               |
-| HTML5 + External CSS + Bootstrap 5.3 + Vanilla JavaScript   |
-| - login.html (Authentication GUI)                           |
-| - index.html (Dashboard, Patient Directory, Chart, FHIR, SUS)|
-+------------------------------+------------------------------+
-                               | HTTPS / REST JSON (Bearer JWT)
-+------------------------------v------------------------------+
-| Application Layer (Backend)                                 |
-| Node.js + Express.js REST API                               |
-| - /api/auth/*      (Login, Register, JWT verification)      |
-| - /api/patients/*  (Patient Demographics CRUD)              |
-| - /api/:resource/* (Observations, Conditions, Meds,         |
-|                     Allergies, Encounters CRUD)             |
-| - /api/fhir/*      (FHIR R4 Bundle & HL7 v2 transformation) |
-| - /api/sus/*       (SUS score computation & storage)        |
-+------------------------------+------------------------------+
-                               | SQL / Repository Adapter
-+------------------------------v------------------------------+
-| Persistence Layer (Database)                                |
-| - PostgreSQL (Production / Render Managed DB)               |
-| - MySQL 8+ (Alternative relational schema)                  |
-| - Local JSON store (Zero-setup offline development mode)    |
-+-------------------------------------------------------------+
-```
-
-### Technology Justification
-- **Bootstrap 5.3 (Frontend):** Chosen as the stable version specified in the course for responsive grid layouts, accessible modals, tabbed clinical charts, and consistent form controls.
-- **Node.js + Express.js (Backend):** Enables unified JavaScript across client and server, lightweight REST routing, CORS support for split cloud hosting, and straightforward deployment to Render.
-- **PostgreSQL / MySQL (Database):** Relational integrity with foreign keys (`ON DELETE CASCADE` from `patients` to all clinical child tables) ensures clinical records remain consistent.
 
 ---
 
 ## 3. Database Design
 
-The relational schema (provided in `db/schema.postgres.sql` and `db/schema.mysql.sql`) consists of **8 normalized tables**:
+The relational schema (`db/schema.postgres.sql` and `db/schema.mysql.sql`) contains four normalized tables:
 
-| Table | Purpose | Key Fields & Relationships |
+| Table | Purpose | Key Columns & Relationships |
 |---|---|---|
-| `users` | Clinician, nurse, and admin authentication | `id` (PK), `email` (UNIQUE), `role`, `department`, `password_hash` |
-| `patients` | Core patient demographics & insurance | `id` (PK), `mrn` (UNIQUE), `first_name`, `last_name`, `birth_date`, `gender`, `blood_type`, `insurance_provider`, `insurance_number` |
-| `observations` | Vital signs & lab values | `id` (PK), `patient_id` (FK -> `patients.id`), `loinc_code`, `value_text`, `numeric_value`, `unit` |
-| `conditions` | Clinical diagnoses | `id` (PK), `patient_id` (FK), `icd10_code`, `name`, `clinical_status`, `severity`, `onset_date` |
-| `medications` | Medication prescriptions | `id` (PK), `patient_id` (FK), `drug_code` (PZN), `name`, `dosage`, `frequency`, `route`, `status` |
-| `allergies` | Allergies & intolerances | `id` (PK), `patient_id` (FK), `substance`, `category`, `criticality`, `reaction` |
-| `encounters` | Clinical visits & SOAP notes | `id` (PK), `patient_id` (FK), `encounter_type`, `practitioner`, `reason`, `subjective`, `objective`, `assessment`, `plan` |
-| `sus_responses` | System Usability Scale responses | `id` (PK), `respondent_name`, `respondent_role`, `q1`–`q10`, `sus_score`, `comments` |
-
-All clinical child tables reference `patients(id)` with `ON DELETE CASCADE`, guaranteeing referential integrity when a patient record is removed.
+| `users` | Patient and admin authentication | `id` (PK), `email` (UNIQUE), `full_name`, `role`, `preferred_language`, `password_hash` |
+| `medications_catalog` | Approved structured medication leaflets | `id` (PK), `pzn` (UNIQUE), `gtin` (UNIQUE), `name`, `active_ingredient`, `strength`, `dosage_form`, `source_name`, `source_date`, `verified_status`, `sections_en` (JSON), `sections_de` (JSON), `original_warnings`, `original_side_effects`, `qa_entries` (JSON) |
+| `saved_medications` | Patient's personal medication list | `id` (PK), `user_id` (FK -> `users.id`), `medication_id` (FK -> `medications_catalog.id`), `personal_note`, `schedule_label`, `saved_at` |
+| `sus_responses` | System Usability Scale evaluations | `id` (PK), `respondent_name`, `respondent_role`, `q1`..`q10`, `sus_score`, `comments`, `created_at` |
 
 ---
 
-## 4. HL7 & FHIR R4 Interoperability
+## 4. Six-Stage Pipeline & Core Features
 
-To align with Health Informatics interoperability standards covered in the lecture, CareFlow EHR includes a dedicated transformation service (`src/services/fhirService.js`):
-
-1. **FHIR R4 `$everything` Bundle (`GET /api/fhir/Patient/:id/everything`)**:
-   - Maps patient demographics to `Patient` (with official MRN identifier).
-   - Maps vitals/labs to `Observation` using **LOINC** coding (e.g., `85354-9` Blood Pressure, `8867-4` Heart Rate, `2339-0` Fasting Blood Glucose, `2708-6` SpO2).
-   - Maps diagnoses to `Condition` using **ICD-10** coding (e.g., `I10`, `E11.9`, `I50.9`).
-   - Maps prescriptions to `MedicationRequest` with **PZN** coding and `dosageInstruction`.
-   - Maps allergies to `AllergyIntolerance` and visits to `Encounter`.
-   - Clinicians can inspect the live JSON bundle and download it as `<patient>.fhir.json`.
-2. **HL7 v2.5.1 Preview**:
-   - Generates `MSH`, `PID`, `PV1`, `DG1`, and `OBX` segments from the stored EHR record to demonstrate legacy hospital interface compatibility.
+1. **Identification (`GET /api/medications/lookup`):** Patients scan a 1D/2D barcode using their webcam or upload a photo (`BarcodeDetector` with `html5-qrcode` fallback and dual-pass horizontal-mirror decoding). The parser extracts 7-8 digit PZNs (including Code-39 `-XXXXXXXX`), 13-digit `4150` EAN codes, 14-digit `04150` GTINs, and GS1 DataMatrix `(01)` strings. Patients must tap **"Yes, This Is My Medicine"** before any leaflet is shown.
+2. **Official Data Source:** Structured leaflets are stored with `source_name` (`PharmNet.Bund` / `EMA`), `source_date`, and `original_leaflet_url`. The seeded catalog includes 14 verified German medicines (e.g., Ibu-ratiopharm 400 mg, IBUPROFEN 400 mg Apondium PZN `16568205`, Paracetamol 500 mg, Pantoprazol 20 mg, Aspirin 500 mg, Ramipril 5 mg, Metformin 850 mg, L-Thyroxin 75 ug, Salbutamol 100 ug, Cetirizin 10 mg, ACC akut 600 mg, Bisoprolol 5 mg, Amlodipin 5 mg, Amoxicillin 1000 mg, Omeprazol 20 mg) plus 1 unverified demo pack (`99999999`).
+3. **Section-Level Retrieval & Leaflet-Only Q&A (`POST /api/medications/:id/ask`):** Follow-up questions (e.g., alcohol, food, missed dose) are answered strictly from the confirmed medicine's `qa_entries`.
+4. **Plain-Language Summarization:** Displays five fixed B1-level sections in English or German: *What it is for*, *How to take it*, *Important warnings*, *Possible side effects*, and *When to see a doctor or pharmacist*. Warnings and side effects are shown side-by-side with the original official wording.
+5. **Safety Gate (`src/services/safetyGate.js`):** Verifies official source metadata, verification status, critical warnings, and original leaflet link. If any check fails (demonstrated with PZN `99999999`), MediScan triggers a **Hard Stop** with a pharmacist/doctor referral.
+6. **Accessible Output & Saved List CRUD (`/api/saved`):** Includes `A`/`A+`/`A++` text sizing, High Contrast mode, Web Speech Read Aloud, and full CRUD for saving medicines, editing personal reminders, and printing a visit summary (`@media print`).
 
 ---
 
-## 5. Implementation & User Interface
+## 5. System Usability Scale (SUS) Evaluation
 
-### 5.1 Login GUI (`public/login.html`)
-- Provides Sign-In and Registration tabs backed by `/api/auth/login` and `/api/auth/register`.
-- Passwords are hashed using `bcryptjs`, and authenticated sessions use signed JSON Web Tokens (`jsonwebtoken`).
-- Includes one-click demo credential buttons (`Dr. Mueller`, `H. Schmidt`, `Admin`) for rapid verification.
+MediScan includes an integrated **SUS Usability Survey** (`/api/sus`) implementing John Brooke's (1996) 10-item Likert questionnaire:
+- Odd items (`q1, q3, q5, q7, q9`) contribute `(score - 1)`.
+- Even items (`q2, q4, q6, q8, q10`) contribute `(5 - score)`.
+- The sum is multiplied by `2.5` to produce a `0-100` score and compared against the **68** usability benchmark.
 
-### 5.2 Dashboard & Website Layout (`public/index.html`)
-- **Top Navigation Bar**: Displays application identity, active database backend badge (`JSON` / `POSTGRES` / `MYSQL`), logged-in clinician role, and logout action.
-- **Sidebar Navigation**: Switches seamlessly between **Dashboard**, **Patients Directory**, **Patient EHR Chart**, **HL7 & FHIR R4**, and **SUS Usability Survey**.
-- **Dashboard KPIs**: Summarizes total registered patients, active conditions, active prescriptions, and live SUS score relative to the 68 benchmark.
-
-### 5.3 Patient EHR Chart & Full CRUD
-- **Patient Banner**: Displays MRN, active status, blood type, insurance details, and high-visibility **Allergy Alert Pills** at the top of the chart.
-- **Clinical Tabs**: Separate tabs for Vitals & Labs, Diagnoses, Medications, Allergies, and SOAP Encounters. Every module supports Create, Read, Update, and Delete via Bootstrap 5.3 modals and immediate toast notifications.
-
-*(Insert screenshots of the Login GUI, Dashboard, Patient EHR Chart, and FHIR Inspector here after running the application locally.)*
+*(Record your actual participant SUS scores from the in-app survey before final submission if required by your test protocol.)*
 
 ---
 
-## 6. System Usability Scale (SUS) Evaluation
+## 6. Cloud Deployment & Demo Accounts
 
-Usability is evaluated using **John Brooke's (1996) System Usability Scale (SUS)**, integrated directly into the **SUS Usability Survey** view and `/api/sus` API.
+MediScan supports single-service deployment on **Render** (`render.yaml` provisioning a Node.js web service and managed PostgreSQL) as well as split deployment with the static `public/` frontend on **Netlify**, **Vercel** (`vercel.json`), or **GitHub Pages** and the API on Render.
 
-### 6.1 Methodology & Formula
-Participants rate 10 alternating positive and negative statements on a 5-point Likert scale (`1 = Strongly Disagree` to `5 = Strongly Agree`). For each respondent:
-- Odd-numbered items (`q1, q3, q5, q7, q9`) contribute `(score - 1)`.
-- Even-numbered items (`q2, q4, q6, q8, q10`) contribute `(5 - score)`.
-- The sum of all 10 contributions is multiplied by `2.5` to yield a score on a `0–100` scale.
-
-The resulting mean score is compared against the standard **SUS Usability Benchmark of 68** (Sauro & Lewis).
-
-### 6.2 Observed Evaluation Results
-*(Complete this table after conducting your user testing sessions with classmates/testers using the built-in SUS Survey tab.)*
-
-| Participant | Role | SUS Score (0–100) | Qualitative Feedback |
-|---|---|---|---|
-| Participant 1 | `[e.g., Health Informatics Student]` | `[Score]` | `[Notes]` |
-| Participant 2 | `[e.g., Health Informatics Student]` | `[Score]` | `[Notes]` |
-| Participant 3 | `[e.g., Clinician / Tester]` | `[Score]` | `[Notes]` |
-| **Mean SUS Score** | — | **`[Mean]`** | **Benchmark: 68** |
+| Role | Email | Password |
+|---|---|---|
+| Patient | `patient.weber@mediscan.de` | `MediScan2026!` |
+| Admin | `admin@mediscan.de` | `MediScan2026!` |
 
 ---
 
-## 7. Cloud Deployment
+## 7. Conclusion
 
-CareFlow EHR supports two deployment workflows taught in the course:
-1. **Unified Backend + Frontend on Render**: Using `render.yaml`, a Node.js web service and a managed PostgreSQL database (`careflow-ehr-db`) are provisioned together. Express serves both `/api/*` and the static Bootstrap frontend (`public/`).
-2. **Decoupled Static Frontend + Render API**: The `public/` directory can be deployed to **Netlify**, **Vercel** (via `vercel.json`), or **GitHub Pages**, while `public/js/config.js` points `CAREFLOW_API_BASE` to the Render backend URL with CORS enabled.
-
----
-
-## 8. Conclusion & Future Work
-
-CareFlow EHR demonstrates an end-to-end Health Informatics web application combining role-based authentication, structured relational clinical storage, full CRUD operations, HL7 FHIR R4 interoperability, and integrated SUS usability measurement.
-
-Future enhancements include:
-- Role-based fine-grained permissions (e.g., restricting prescription edits to physicians).
-- Interactive vital-sign trend charts (e.g., systolic/diastolic blood pressure over time).
-- Integration with external FHIR terminology servers (SNOMED CT / LOINC validation) and automated clinical decision support alerts for drug-allergy interactions.
+MediScan demonstrates a complete, patient-centered Health Informatics web application combining real barcode/QR scanning, strict product confirmation, structured official leaflet retrieval, rule-based safety gating, accessible presentation, persistent medication list CRUD, and integrated SUS usability evaluation.

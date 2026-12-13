@@ -28,7 +28,7 @@ MediScan lets patients scan a medication package barcode or 2D QR code (or searc
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML5, CSS3, Bootstrap 5.3.3, Bootstrap Icons, `html5-qrcode`, Web Speech API, Vanilla JavaScript |
+| Frontend | HTML5, CSS3, Bootstrap 5.3.3, Bootstrap Icons, `zxing-wasm` (ZXing-C++ WebAssembly), Web Speech API, Vanilla JavaScript |
 | Backend | Node.js, Express.js |
 | Auth | `bcryptjs`, `jsonwebtoken` |
 | Database | PostgreSQL (`pg`), MySQL 8+ (`mysql2`), or Local JSON (`data/mediscan-store.json`) |

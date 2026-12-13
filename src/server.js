@@ -40,6 +40,7 @@ app.use('/api/medications', medicationRoutes);
 app.use('/api/saved', savedRoutes);
 app.use('/api/sus', susRoutes);
 
+app.use('/vendor/zxing-wasm', express.static(path.join(__dirname, '..', 'node_modules', 'zxing-wasm', 'dist')));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/', (_req, res) => {

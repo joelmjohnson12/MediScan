@@ -422,48 +422,84 @@
     }
   }
 
-  // Camera & Image QR/Barcode Scanning using native BarcodeDetector + Html5Qrcode fallback,
-  // testing both normal and horizontally-flipped frames so mirrored laptop webcams decode reliably.
+  const ZXING_FORMATS = ['PZN', 'Code39', 'EAN13', 'EAN8', 'Code128', 'UPCA', 'UPCE', 'QRCode', 'DataMatrix', 'Aztec', 'PDF417'];
+  let zxingReady = false;
+
+  if (typeof window.ZXingWASM !== 'undefined') {
+    window.ZXingWASM.prepareZXingModule({
+      overrides: {
+        locateFile: (file, prefix) => (file.endsWith('.wasm') ? `/vendor/zxing-wasm/reader/${file}` : prefix + file)
+      },
+      fireImmediately: true
+    }).then(() => {
+      zxingReady = true;
+    }).catch(() => {
+      zxingReady = false;
+    });
+  }
+
+  // Camera & Image 1D/2D scanning powered by ZXing-C++ WebAssembly (zxing-wasm) with native BarcodeDetector fallback.
+  // Tests normal and horizontally-flipped frames plus a center reticle crop for small blister-pack codes.
   async function decodeCanvasDualPass(canvas, ctx, sourceEl, width, height) {
-    canvas.width = width;
-    canvas.height = height;
-
-    const passes = [false, true];
-    for (const flip of passes) {
-      ctx.save();
-      ctx.clearRect(0, 0, width, height);
-      if (flip) {
-        ctx.translate(width, 0);
-        ctx.scale(-1, 1);
+    const regions = [
+      { sx: 0, sy: 0, sw: width, sh: height, dw: width, dh: height },
+      {
+        sx: Math.floor(width * 0.14),
+        sy: Math.floor(height * 0.2),
+        sw: Math.floor(width * 0.72),
+        sh: Math.floor(height * 0.6),
+        dw: Math.floor(width * 0.72),
+        dh: Math.floor(height * 0.6)
       }
-      ctx.drawImage(sourceEl, 0, 0, width, height);
-      ctx.restore();
+    ];
 
-      if ('BarcodeDetector' in window) {
-        try {
-          const detector = new window.BarcodeDetector({
-            formats: ['qr_code', 'data_matrix', 'code_39', 'ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e']
-          });
-          const codes = await detector.detect(canvas);
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            return codes[0].rawValue;
-          }
-        } catch {
-          // Fall through to Html5Qrcode file/blob scan
+    for (const region of regions) {
+      if (region.dw < 40 || region.dh < 40) continue;
+      canvas.width = region.dw;
+      canvas.height = region.dh;
+
+      for (const flip of [false, true]) {
+        ctx.save();
+        ctx.clearRect(0, 0, region.dw, region.dh);
+        if (flip) {
+          ctx.translate(region.dw, 0);
+          ctx.scale(-1, 1);
         }
-      }
+        ctx.drawImage(sourceEl, region.sx, region.sy, region.sw, region.sh, 0, 0, region.dw, region.dh);
+        ctx.restore();
 
-      if (typeof window.Html5Qrcode !== 'undefined') {
-        try {
-          const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-          if (blob) {
-            const file = new File([blob], 'frame.png', { type: 'image/png' });
-            const tempScanner = new window.Html5Qrcode('scannerCanvas');
-            const decoded = await tempScanner.scanFile(file, false);
-            if (decoded) return decoded;
+        if (typeof window.ZXingWASM !== 'undefined') {
+          try {
+            const imgData = ctx.getImageData(0, 0, region.dw, region.dh);
+            const results = await window.ZXingWASM.readBarcodes(imgData, {
+              formats: ZXING_FORMATS,
+              tryHarder: true,
+              tryRotate: true,
+              tryInvert: true,
+              tryDownscale: true,
+              maxNumberOfSymbols: 1
+            });
+            if (results && results.length > 0 && results[0].text) {
+              zxingReady = true;
+              return { text: results[0].text, format: results[0].format || 'Barcode' };
+            }
+          } catch {
+            // Fall through to BarcodeDetector if WASM is still initializing
           }
-        } catch {
-          // No code found in this orientation
+        }
+
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new window.BarcodeDetector({
+              formats: ['qr_code', 'data_matrix', 'code_39', 'ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e']
+            });
+            const codes = await detector.detect(canvas);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              return { text: codes[0].rawValue, format: codes[0].format || 'Barcode' };
+            }
+          } catch {
+            // Continue to next pass
+          }
         }
       }
     }
@@ -511,12 +547,12 @@
         try {
           const w = video.videoWidth || 640;
           const h = video.videoHeight || 480;
-          const rawDecoded = await decodeCanvasDualPass(canvas, ctx, video, w, h);
-          if (rawDecoded) {
-            const decoded = normalizeScannedCode(rawDecoded);
+          const hit = await decodeCanvasDualPass(canvas, ctx, video, w, h);
+          if (hit && hit.text) {
+            const decoded = normalizeScannedCode(hit.text);
             stopCameraScan();
-            statusEl.textContent = `Scanned: ${decoded}`;
-            toast(`Scanned code: ${decoded}`);
+            statusEl.textContent = `Scanned (${hit.format}): ${decoded}`;
+            toast(`Scanned ${hit.format}: ${decoded}`);
             performLookup(decoded);
           }
         } finally {
@@ -621,11 +657,11 @@
       try {
         const canvas = document.getElementById('scannerCanvas');
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        const rawDecoded = await decodeCanvasDualPass(canvas, ctx, img, img.naturalWidth, img.naturalHeight);
-        if (rawDecoded) {
-          const decoded = normalizeScannedCode(rawDecoded);
-          statusEl.textContent = `Decoded from photo: ${decoded}`;
-          toast(`Decoded from image: ${decoded}`);
+        const hit = await decodeCanvasDualPass(canvas, ctx, img, img.naturalWidth, img.naturalHeight);
+        if (hit && hit.text) {
+          const decoded = normalizeScannedCode(hit.text);
+          statusEl.textContent = `Decoded (${hit.format}): ${decoded}`;
+          toast(`Decoded ${hit.format}: ${decoded}`);
           performLookup(decoded);
         } else {
           statusEl.textContent = 'No barcode or QR code detected in photo.';
